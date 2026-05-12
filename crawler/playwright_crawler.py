@@ -53,6 +53,31 @@ class PlaywrightCrawler:
             return False
 
 
+    def select_province(self, province_name):
+        try:
+            # 找到省份下拉框 (通常是第一个 ant-select-selection--single)
+            dropdown = self.page.locator(".ant-select-selection--single").first
+            if dropdown.is_visible():
+                dropdown.click()
+                self.page.wait_for_timeout(1500)
+                
+                # 使用 XPath 或 text 查找省份选项
+                option = self.page.locator(f"//div[text()='{province_name}']").first
+                if option.is_visible():
+                    option.click()
+                    print(f"  [切换] 成功切换到 {province_name} 省")
+                    self.page.wait_for_timeout(3000) # 等待表格更新
+                    return True
+                    
+            print(f"  [警告] 未找到 {province_name} 省份选项或下拉框不可见")
+            return False
+        except Exception as e:
+            print(f"  [错误] 切换省份失败: {e}")
+            return False
+
+
+
+
     def crawl_school_scores(self, school_id):
         url = f"https://www.gaokao.cn/school/{school_id}/provinceline"
         print(f"正在访问: {url}")
@@ -61,7 +86,11 @@ class PlaywrightCrawler:
         # 等待数据加载
         self.page.wait_for_timeout(5000)
         
+        # 尝试切换到陕西省，确保数据格式一致
+        self.select_province("陕西")
+        
         results = []
+
         major_results = []
         
         for target_year in ["2025", "2024", "2023"]:
@@ -94,10 +123,17 @@ class PlaywrightCrawler:
                     rank = 0
                     if "/" in score_rank:
                         score_parts = score_rank.split("/")
-                        if score_parts[0].isdigit():
-                            score = int(score_parts[0])
-                        if score_parts[1].isdigit():
-                            rank = int(score_parts[1])
+                        if score_parts[0].strip().isdigit():
+                            score = int(score_parts[0].strip())
+                        if len(score_parts) > 1 and score_parts[1].strip().isdigit():
+                            rank = int(score_parts[1].strip())
+                    else:
+                        # 尝试直接提取数字
+                        import re
+                        digits = re.findall(r'\d+', score_rank)
+                        if digits:
+                            score = int(digits[0])
+
                     
                     results.append({
                         "type": "school",
@@ -121,10 +157,17 @@ class PlaywrightCrawler:
                     rank = 0
                     if "/" in score_rank:
                         score_parts = score_rank.split("/")
-                        if score_parts[0].isdigit():
-                            score = int(score_parts[0])
-                        if score_parts[1].isdigit():
-                            rank = int(score_parts[1])
+                        if score_parts[0].strip().isdigit():
+                            score = int(score_parts[0].strip())
+                        if len(score_parts) > 1 and score_parts[1].strip().isdigit():
+                            rank = int(score_parts[1].strip())
+                    else:
+                        # 尝试直接提取数字
+                        import re
+                        digits = re.findall(r'\d+', score_rank)
+                        if digits:
+                            score = int(digits[0])
+
                             
                     major_results.append({
                         "type": "major",

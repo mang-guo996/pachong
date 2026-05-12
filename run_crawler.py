@@ -86,7 +86,7 @@ def run():
                         existing = AdmissionScore.query.filter_by(
                             university_id=uni.id,
                             year=int(year) if year.isdigit() else 2025,
-                            province="浙江",
+                            province="陕西",
                             batch=batch
                         ).first()
                         
@@ -102,12 +102,13 @@ def run():
                                 university_id=uni.id,
                                 major_id=default_major.id,
                                 year=int(year) if year.isdigit() else 2025,
-                                province="浙江",
+                                province="陕西",
                                 batch=batch,
                                 score_min=score,
                                 score_science=score,
                                 enrollment=10
                             )
+
                             db.session.add(s)
                             print(f"  [保存高校] {year} {batch}: {score}分")
                 
@@ -130,7 +131,7 @@ def run():
                             university_id=uni.id,
                             major_id=mj.id,
                             year=int(year) if year.isdigit() else 2025,
-                            province="浙江"
+                            province="陕西"
                         ).first()
                         
                         if not existing:
@@ -138,12 +139,13 @@ def run():
                                 university_id=uni.id,
                                 major_id=mj.id,
                                 year=int(year) if year.isdigit() else 2025,
-                                province="浙江",
+                                province="陕西",
                                 batch="普通类一段", # 假设专业都是普通类一段
                                 score_min=score,
                                 score_science=score,
                                 enrollment=10
                             )
+
                             db.session.add(s)
                             print(f"  [保存专业] {year} {major_name}: {score}分")
                 
