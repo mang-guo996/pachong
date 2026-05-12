@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}专业库 - 高校专业报考热度分析系统{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">📚 专业库</h1>
+            <p class="page-desc">共收录 {{ pagination.total }} 个专业</p>
+        </div>
+
+        <!-- 筛选栏 -->
+        <div class="filter-bar" id="major-filters">
+            <form method="GET" class="filter-form">
+                <select name="discipline" class="filter-select" id="filter-discipline" onchange="this.form.submit()">
+                    <option value="">全部学科</option>
+                    {% for d in disciplines %}
+                    <option value="{{ d }}" {% if d == current_discipline %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+                <select name="category" class="filter-select" id="filter-category" onchange="this.form.submit()">
+                    <option value="">全部类别</option>
+                    {% for c in categories %}
+                    <option value="{{ c }}" {% if c == current_category %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+                {% if current_category or current_discipline %}
+                <a href="{{ url_for('main.majors') }}" class="btn btn-sm btn-outline">清除筛选</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- 专业列表 -->
+        <div class="table-container">
+            <table class="data-table" id="majors-table">
+                <thead>
+                    <tr>
+                        <th>专业名称</th>
+                        <th>专业代码</th>
+                        <th>专业类别</th>
+                        <th>学科门类</th>
+                        <th>学位</th>
+                        <th>学制</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for major in pagination.items %}
+                    <tr class="table-row-animate">
+                        <td><strong>{{ major.name }}</strong></td>
+                        <td><code>{{ major.code }}</code></td>
+                        <td><span class="tag tag-category">{{ major.category }}</span></td>
+                        <td><span class="tag tag-discipline">{{ major.discipline }}</span></td>
+                        <td>{{ major.degree_type or '-' }}</td>
+                        <td>{{ major.duration }}年</td>
+                        <td><a href="{{ url_for('main.major_detail', major_id=major.id) }}" class="btn btn-sm btn-primary">详情</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        {% if pagination.pages > 1 %}
+        <div class="pagination" id="pagination">
+            {% if pagination.has_prev %}
+            <a href="?page={{ pagination.prev_num }}&category={{ current_category }}&discipline={{ current_discipline }}" class="page-link">← 上一页</a>
+            {% endif %}
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if p %}
+                <a href="?page={{ p }}&category={{ current_category }}&discipline={{ current_discipline }}" class="page-link {% if p == pagination.page %}active{% endif %}">{{ p }}</a>
+                {% else %}
+                <span class="page-dots">...</span>
+                {% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}
+            <a href="?page={{ pagination.next_num }}&category={{ current_category }}&discipline={{ current_discipline }}" class="page-link">下一页 →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

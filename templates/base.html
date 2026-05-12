@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="基于爬虫的高校专业报考热度分析系统，提供专业热度排行、趋势分析、分数分布等数据可视化">
+    <title>{% block title %}高校专业报考热度分析系统{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar" id="main-navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('main.index') }}" class="nav-logo">
+                <span class="logo-icon">📊</span>
+                <span class="logo-text">专业热度分析</span>
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('main.index') }}" class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" id="nav-home">首页</a>
+                <a href="{{ url_for('main.majors') }}" class="nav-link {% if request.endpoint == 'main.majors' %}active{% endif %}" id="nav-majors">专业库</a>
+                <a href="{{ url_for('main.universities') }}" class="nav-link {% if request.endpoint == 'main.universities' %}active{% endif %}" id="nav-universities">高校库</a>
+                <a href="{{ url_for('analysis.analysis') }}" class="nav-link {% if request.endpoint == 'analysis.analysis' %}active{% endif %}" id="nav-analysis">数据分析</a>
+            </div>
+            <div class="nav-search">
+                <form action="{{ url_for('main.search') }}" method="GET" id="search-form">
+                    <input type="text" name="q" placeholder="搜索专业或高校..." class="search-input" id="search-input" value="{{ request.args.get('q', '') }}">
+                </form>
+            </div>
+            <button class="nav-toggle" id="nav-toggle" aria-label="菜单">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <p>© 2024 高校专业报考热度分析系统 | 基于 Python 爬虫 + Flask + ECharts</p>
+            <p class="footer-sub">数据仅供参考，请以各高校官方招生信息为准</p>
+        </div>
+    </footer>
+
+    <script>
+        // 移动端导航切换
+        const toggle = document.getElementById('nav-toggle');
+        const navLinks = document.querySelector('.nav-links');
+        if (toggle) {
+            toggle.addEventListener('click', () => {
+                navLinks.classList.toggle('show');
+                toggle.classList.toggle('active');
+            });
+        }
+
+        // 导航栏滚动效果
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('main-navbar');
+            if (window.scrollY > 20) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

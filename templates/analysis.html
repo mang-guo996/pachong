@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}数据分析 - 高校专业报考热度分析系统{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">📊 数据分析仪表盘</h1>
+            <p class="page-desc">多维度可视化分析高校专业报考热度数据</p>
+        </div>
+
+        <div class="charts-grid">
+            <!-- 专业类别热度对比 -->
+            <div class="chart-card chart-large" id="card-category-heat">
+                <div class="chart-header">
+                    <h2 class="chart-title">🏷️ 专业类别热度排行</h2>
+                </div>
+                <div class="chart-body" id="chart-category-heat" style="height: 450px;"></div>
+            </div>
+
+            <!-- 年度趋势对比 -->
+            <div class="chart-card chart-large" id="card-year-comp">
+                <div class="chart-header">
+                    <h2 class="chart-title">📈 年度热度趋势对比</h2>
+                </div>
+                <div class="chart-body" id="chart-year-comp" style="height: 400px;"></div>
+            </div>
+
+            <!-- 学科门类分布 -->
+            <div class="chart-card" id="card-disc-pie">
+                <div class="chart-header">
+                    <h2 class="chart-title">🎯 学科门类分布</h2>
+                </div>
+                <div class="chart-body" id="chart-disc-pie" style="height: 400px;"></div>
+            </div>
+
+            <!-- 分数段分布 -->
+            <div class="chart-card" id="card-score-bar">
+                <div class="chart-header">
+                    <h2 class="chart-title">📉 录取分数段分布</h2>
+                </div>
+                <div class="chart-body" id="chart-score-bar" style="height: 400px;"></div>
+            </div>
+
+            <!-- TOP20 详细排行 -->
+            <div class="chart-card chart-full" id="card-top20">
+                <div class="chart-header">
+                    <h2 class="chart-title">🔥 专业热度 TOP 20 详细排行</h2>
+                </div>
+                <div class="chart-body" id="chart-top20" style="height: 500px;"></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 专业类别热度排行
+    fetch('/api/category_stats')
+        .then(r => r.json())
+        .then(data => {
+            const chart = echarts.init(document.getElementById('chart-category-heat'), chartTheme);
+            chart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                grid: { left: '15%', right: '5%', bottom: '5%', top: '5%' },
+                xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+                yAxis: { type: 'category', data: data.categories.reverse(), axisLabel: { color: '#e2e8f0', fontSize: 12 }, axisLine: { lineStyle: { color: '#334155' } } },
+                series: [{
+                    type: 'bar',
+                    data: data.avg_heat.reverse(),
+                    itemStyle: {
+                        color: function(p) {
+                            const colors = ['#667eea','#764ba2','#f093fb','#f5576c','#4facfe','#00f2fe','#43e97b','#fa709a','#fee140','#a18cd1','#fbc2eb','#8fd3f4','#84fab0','#fccb90','#d4fc79','#96e6a1','#a1c4fd','#c2e9fb','#e0c3fc','#fda085'];
+                            return new echarts.graphic.LinearGradient(0,0,1,0,[{offset:0,color:colors[p.dataIndex % colors.length]+'88'},{offset:1,color:colors[p.dataIndex % colors.length]}]);
+                        },
+                        borderRadius: [0,4,4,0]
+                    },
+                    barWidth: '60%',
+                    label: { show: true, position: 'right', color: '#e2e8f0', formatter: '{c}' }
+                }]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        });
+
+    // 年度趋势对比
+    fetch('/api/year_comparison')
+        .then(r => r.json())
+        .then(data => {
+            const chart = echarts.init(document.getElementById('chart-year-comp'), chartTheme);
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['平均热度', '最高热度', '最低热度'], textStyle: { color: '#94a3b8' }, top: 0 },
+                grid: { top: '15%', bottom: '10%' },
+                xAxis: { type: 'category', data: data.years, axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#334155' } } },
+                yAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+                series: [
+                    { name: '平均热度', type: 'line', data: data.avg_heat, smooth: true, lineStyle: { width: 3, color: '#667eea' }, areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(102,126,234,0.3)'},{offset:1,color:'rgba(102,126,234,0)'}]) }, itemStyle: { color: '#667eea' } },
+                    { name: '最高热度', type: 'line', data: data.max_heat, smooth: true, lineStyle: { width: 2, type: 'dashed', color: '#f5576c' }, itemStyle: { color: '#f5576c' } },
+                    { name: '最低热度', type: 'line', data: data.min_heat, smooth: true, lineStyle: { width: 2, type: 'dashed', color: '#43e97b' }, itemStyle: { color: '#43e97b' } }
+                ]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        });
+
+    // 学科门类饼图
+    fetch('/api/discipline_stats')
+        .then(r => r.json())
+        .then(data => {
+            const chart = echarts.init(document.getElementById('chart-disc-pie'), chartTheme);
+            const pieData = data.disciplines.map((d, i) => ({ name: d, value: data.avg_heat[i] }));
+            chart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                series: [{
+                    type: 'pie', radius: ['35%', '70%'], center: ['50%', '55%'],
+                    data: pieData,
+                    itemStyle: { borderColor: '#0f172a', borderWidth: 2, borderRadius: 6,
+                        color: function(p) {
+                            const c = ['#667eea','#764ba2','#f093fb','#f5576c','#4facfe','#00f2fe','#43e97b','#fa709a','#fee140','#a18cd1'];
+                            return c[p.dataIndex % c.length];
+                        }
+                    },
+                    label: { color: '#e2e8f0', fontSize: 11 },
+                    emphasis: { itemStyle: { shadowBlur: 20, shadowColor: 'rgba(0,0,0,0.5)' } }
+                }]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        });
+
+    // 分数段分布
+    fetch('/api/score_distribution')
+        .then(r => r.json())
+        .then(data => {
+            const chart = echarts.init(document.getElementById('chart-score-bar'), chartTheme);
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { bottom: '15%' },
+                xAxis: { type: 'category', data: data.ranges, axisLabel: { color: '#94a3b8', rotate: 30 }, axisLine: { lineStyle: { color: '#334155' } } },
+                yAxis: { type: 'value', name: '记录数', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+                series: [{
+                    type: 'bar', data: data.counts,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#667eea'},{offset:1,color:'#764ba2'}]),
+                        borderRadius: [4,4,0,0]
+                    }
+                }]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        });
+
+    // TOP20
+    fetch('/api/top_majors?n=20')
+        .then(r => r.json())
+        .then(data => {
+            const chart = echarts.init(document.getElementById('chart-top20'), chartTheme);
+            chart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                grid: { left: '20%', right: '10%', bottom: '5%', top: '5%' },
+                xAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+                yAxis: { type: 'category', data: data.names.reverse(), axisLabel: { color: '#e2e8f0', fontSize: 12 }, axisLine: { lineStyle: { color: '#334155' } } },
+                series: [{
+                    type: 'bar', data: data.scores.reverse(),
+                    itemStyle: {
+                        color: function(p) {
+                            const len = data.scores.length;
+                            const ratio = p.dataIndex / len;
+                            return new echarts.graphic.LinearGradient(0,0,1,0,[
+                                {offset:0, color: ratio > 0.7 ? '#f5576c' : ratio > 0.4 ? '#667eea' : '#43e97b'},
+                                {offset:1, color: ratio > 0.7 ? '#ff6b9d' : ratio > 0.4 ? '#764ba2' : '#38f9d7'}
+                            ]);
+                        },
+                        borderRadius: [0,4,4,0]
+                    },
+                    barWidth: '55%',
+                    label: { show: true, position: 'right', color: '#e2e8f0', formatter: '{c}' }
+                }]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        });
+});
+</script>
+{% endblock %}

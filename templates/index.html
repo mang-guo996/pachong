@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}首页 - 高校专业报考热度分析系统{% endblock %}
+
+{% block content %}
+<!-- 英雄区域 -->
+<section class="hero-section">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+        <h1 class="hero-title">高校专业报考热度<span class="gradient-text">智能分析</span></h1>
+        <p class="hero-subtitle">基于爬虫技术采集海量数据，多维度可视化分析专业报考趋势</p>
+        <div class="hero-actions">
+            <a href="{{ url_for('analysis.analysis') }}" class="btn btn-primary" id="btn-explore">开始探索</a>
+            <a href="{{ url_for('main.majors') }}" class="btn btn-outline" id="btn-browse">浏览专业</a>
+        </div>
+    </div>
+</section>
+
+<!-- 统计卡片 -->
+<section class="stats-section">
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card" id="stat-universities">
+                <div class="stat-icon">🏫</div>
+                <div class="stat-value" data-count="{{ uni_count }}">0</div>
+                <div class="stat-label">高校数据</div>
+            </div>
+            <div class="stat-card" id="stat-majors">
+                <div class="stat-icon">📚</div>
+                <div class="stat-value" data-count="{{ major_count }}">0</div>
+                <div class="stat-label">专业数据</div>
+            </div>
+            <div class="stat-card" id="stat-records">
+                <div class="stat-icon">📋</div>
+                <div class="stat-value" data-count="{{ score_count }}">0</div>
+                <div class="stat-label">录取记录</div>
+            </div>
+            <div class="stat-card" id="stat-heat">
+                <div class="stat-icon">🔥</div>
+                <div class="stat-value" data-count="{{ avg_heat }}">0</div>
+                <div class="stat-label">平均热度</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 图表区域 -->
+<section class="charts-section">
+    <div class="container">
+        <div class="charts-grid">
+            <!-- 热门专业 TOP10 -->
+            <div class="chart-card chart-large" id="card-top-majors">
+                <div class="chart-header">
+                    <h2 class="chart-title">🔥 热门专业 TOP 10</h2>
+                    <span class="chart-year">{{ latest_year }}年</span>
+                </div>
+                <div class="chart-body" id="chart-top-majors" style="height: 400px;"></div>
+            </div>
+
+            <!-- 热度趋势 -->
+            <div class="chart-card chart-large" id="card-trend">
+                <div class="chart-header">
+                    <h2 class="chart-title">📈 年度热度趋势</h2>
+                </div>
+                <div class="chart-body" id="chart-year-trend" style="height: 400px;"></div>
+            </div>
+
+            <!-- 学科分布 -->
+            <div class="chart-card" id="card-discipline">
+                <div class="chart-header">
+                    <h2 class="chart-title">📊 学科门类分布</h2>
+                </div>
+                <div class="chart-body" id="chart-discipline" style="height: 350px;"></div>
+            </div>
+
+            <!-- 分数分布 -->
+            <div class="chart-card" id="card-score">
+                <div class="chart-header">
+                    <h2 class="chart-title">📉 录取分数分布</h2>
+                </div>
+                <div class="chart-body" id="chart-score-dist" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 专业速览列表 -->
+<section class="quick-list-section">
+    <div class="container">
+        <h2 class="section-title">⭐ 热门专业速览</h2>
+        <div class="quick-grid">
+            {% for name, score in top_majors %}
+            <a href="{{ url_for('main.majors') }}?category=" class="quick-card">
+                <div class="quick-rank">#{{ loop.index }}</div>
+                <div class="quick-name">{{ name }}</div>
+                <div class="quick-heat">
+                    <span class="heat-bar" style="width: {{ score }}%"></span>
+                    <span class="heat-value">{{ score }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 数字滚动动画
+    document.querySelectorAll('.stat-value').forEach(el => {
+        const target = parseFloat(el.dataset.count);
+        const isFloat = target % 1 !== 0;
+        let current = 0;
+        const step = target / 60;
+        const timer = setInterval(() => {
+            current += step;
+            if (current >= target) {
+                current = target;
+                clearInterval(timer);
+            }
+            el.textContent = isFloat ? current.toFixed(1) : Math.floor(current).toLocaleString();
+        }, 16);
+    });
+
+    // 加载图表
+    loadTopMajorsChart();
+    loadYearTrendChart();
+    loadDisciplineChart();
+    loadScoreDistChart();
+});
+</script>
+{% endblock %}

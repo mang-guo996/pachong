@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{{ major.name }} - 专业详情{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <!-- 返回按钮 -->
+        <a href="{{ url_for('main.majors') }}" class="back-link" id="back-to-majors">← 返回专业库</a>
+
+        <!-- 专业信息卡片 -->
+        <div class="detail-header">
+            <div class="detail-info">
+                <h1 class="detail-title">{{ major.name }}</h1>
+                <div class="detail-tags">
+                    <span class="tag tag-discipline">{{ major.discipline }}</span>
+                    <span class="tag tag-category">{{ major.category }}</span>
+                    <span class="tag">{{ major.degree_type or '学士' }}</span>
+                    <span class="tag">{{ major.duration }}年制</span>
+                </div>
+                <p class="detail-desc">{{ major.description or '暂无简介' }}</p>
+            </div>
+            {% if popularity %}
+            <div class="detail-heat">
+                <div class="heat-circle">
+                    <span class="heat-number">{{ popularity[-1].heat_score }}</span>
+                    <span class="heat-label">热度指数</span>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="charts-grid">
+            <div class="chart-card chart-large">
+                <div class="chart-header">
+                    <h2 class="chart-title">📈 热度趋势</h2>
+                </div>
+                <div class="chart-body" id="chart-major-trend" style="height: 350px;"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2 class="chart-title">📊 关注人数变化</h2>
+                </div>
+                <div class="chart-body" id="chart-major-attention" style="height: 350px;"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2 class="chart-title">📉 报录比变化</h2>
+                </div>
+                <div class="chart-body" id="chart-major-ratio" style="height: 350px;"></div>
+            </div>
+        </div>
+
+        <!-- 录取分数表 -->
+        {% if scores %}
+        <div class="chart-card" style="margin-top: 2rem;">
+            <div class="chart-header">
+                <h2 class="chart-title">🏫 各高校录取分数 (2024)</h2>
+            </div>
+            <div class="table-container">
+                <table class="data-table" id="scores-table">
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>高校名称</th>
+                            <th>理科分数线</th>
+                            <th>文科分数线</th>
+                            <th>最低分</th>
+                            <th>最高分</th>
+                            <th>录取人数</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for score, uni_name, ranking in scores %}
+                        <tr>
+                            <td>{{ ranking }}</td>
+                            <td><strong>{{ uni_name }}</strong></td>
+                            <td>{{ score.score_science or '-' }}</td>
+                            <td>{{ score.score_liberal or '-' }}</td>
+                            <td>{{ score.score_min or '-' }}</td>
+                            <td>{{ score.score_max or '-' }}</td>
+                            <td>{{ score.enrollment or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/trend/{{ major.id }}')
+        .then(r => r.json())
+        .then(data => {
+            // 热度趋势图
+            const trendChart = echarts.init(document.getElementById('chart-major-trend'), chartTheme);
+            trendChart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: { type: 'category', data: data.years, axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#334155' } } },
+                yAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+                series: [
+                    { name: '热度指数', type: 'line', data: data.heat_scores, smooth: true, lineStyle: { width: 3, color: gradientColors[0] }, areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(102,126,234,0.3)'},{offset:1,color:'rgba(102,126,234,0)'}]) }, itemStyle: { color: gradientColors[0] } },
+                    { name: '搜索指数', type: 'line', data: data.search_index, smooth: true, lineStyle: { width: 2, color: gradientColors[1] }, itemStyle: { color: gradientColors[1] } }
+                ]
+            });
+
+            // 关注人数
+            const attChart = echarts.init(document.getElementById('chart-major-attention'), chartTheme);
+            attChart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: { type: 'category', data: data.years, axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#334155' } } },
+                yAxis: { type: 'value', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+                series: [{ name: '关注人数', type: 'bar', data: data.attention, itemStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#667eea'},{offset:1,color:'#764ba2'}]), borderRadius: [4,4,0,0] } }]
+            });
+
+            // 报录比
+            const ratioChart = echarts.init(document.getElementById('chart-major-ratio'), chartTheme);
+            ratioChart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: { type: 'category', data: data.years, axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#334155' } } },
+                yAxis: { type: 'value', name: '报录比', axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } } },
+                series: [{ name: '报录比', type: 'line', data: data.application_ratio, smooth: true, lineStyle: { width: 3, color: '#f472b6' }, areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(244,114,182,0.3)'},{offset:1,color:'rgba(244,114,182,0)'}]) }, itemStyle: { color: '#f472b6' } }]
+            });
+
+            window.addEventListener('resize', () => { trendChart.resize(); attChart.resize(); ratioChart.resize(); });
+        });
+});
+</script>
+{% endblock %}

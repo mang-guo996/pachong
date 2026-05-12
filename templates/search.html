@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}搜索结果 - {{ keyword }}{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">🔍 搜索结果</h1>
+            <p class="page-desc">
+                {% if keyword %}
+                关键词 "<strong>{{ keyword }}</strong>" 的搜索结果
+                {% else %}
+                请输入搜索关键词
+                {% endif %}
+            </p>
+        </div>
+
+        {% if keyword %}
+            {% if major_results %}
+            <div class="search-section">
+                <h2 class="search-section-title">📚 相关专业 ({{ major_results|length }})</h2>
+                <div class="search-results">
+                    {% for major in major_results %}
+                    <a href="{{ url_for('main.major_detail', major_id=major.id) }}" class="search-result-card">
+                        <div class="result-name">{{ major.name }}</div>
+                        <div class="result-meta">
+                            <span class="tag tag-category">{{ major.category }}</span>
+                            <span class="tag tag-discipline">{{ major.discipline }}</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if uni_results %}
+            <div class="search-section">
+                <h2 class="search-section-title">🏫 相关高校 ({{ uni_results|length }})</h2>
+                <div class="search-results">
+                    {% for uni in uni_results %}
+                    <div class="search-result-card">
+                        <div class="result-name">{{ uni.name }}</div>
+                        <div class="result-meta">
+                            <span>📍 {{ uni.province }}</span>
+                            <span class="tag">{{ uni.type }}</span>
+                            {% if uni.is_985 %}<span class="tag tag-985">985</span>{% endif %}
+                            {% if uni.is_211 %}<span class="tag tag-211">211</span>{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if not major_results and not uni_results %}
+            <div class="empty-state">
+                <div class="empty-icon">😕</div>
+                <p>未找到与 "<strong>{{ keyword }}</strong>" 相关的结果</p>
+                <p class="empty-hint">试试其他关键词，如"计算机"、"北京大学"</p>
+            </div>
+            {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <p>请在顶部搜索栏输入关键词</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
